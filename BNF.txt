@@ -1,0 +1,99 @@
+<programa> ::= ‘program’ <identificador>
+    ‘{’
+        <declaracoes-variaveis>
+        <declaracoes-funcoes>
+        <comandos>
+    ‘}’
+
+<declaracoes-funcoes> ::= <declaracoes-funcoes> <declaracao-funcao> | " " 
+
+<declaracao-funcao> ::= ‘fun’ <identificador> ‘(’  <lista-parametros>  ‘)’ ‘->’ <tipo-retorno>‘{’
+    <declaracoes-variaveis>
+    <declaracoes-funcoes>
+    <comandos>
+    ‘}’ 
+    | ‘fun’ <identificador>‘(’ ‘)’ ‘->’ <tipo-retorno>‘{’
+        <declaracoes-variaveis>
+        <declaracoes-funcoes>
+        <comandos>
+    ‘}’
+
+<lista-parametros> ::= <lista-parametros> ',' <parametro> | <parametro>
+
+<parametro> ::= <tipo> <identificador>
+
+<declaracoes-variaveis> ::= <declaracoes-variaveis> <declaracao-variavel> | " "
+
+<declaracao-variavel> ::= <tipo> <identificador> ‘=’ <expressao>  ‘;’ |  <tipo> <identificador> ';'
+
+<tipo> ::= ‘int’ | ‘bool’
+
+<tipo-retorno> ::= ‘int’ | ‘bool’ | ‘void’
+
+<comandos> ::= <comandos> <comando> | " "
+
+<comando> ::= <atribuicao>
+    | <condicional>
+    | <repeticao>
+    | <retorno>
+    | <leitura>
+    | <escrita>
+    | <chamada-comando>
+
+<atribuicao> ::= <identificador> ‘=’ <expressao> ‘;’
+
+<condicional> ::= ‘if’ ‘(’ <expressao> ‘)’ <bloco> ‘else’ <bloco> | ‘if’ ‘(’ <expressao> ‘)’ <bloco>
+
+<repeticao> ::= ‘while’ ‘(’ <expressao> ‘)’ <bloco>
+
+<bloco> ::= ‘{’ <comandos> ‘}’
+
+<retorno> ::= ‘return’ <expressao>  ‘;’ | ‘return’ ‘;’
+
+<leitura> ::= ‘read’ ‘(’ <lista-identificadores> ‘)’ ‘;’
+
+<lista-identificadores> ::= <lista-identificadores> ',' <identificador> | <identificador> 
+
+<escrita> ::= ‘print’ ‘(’ <lista-expressoes> ‘)’ ‘;’
+
+<lista-expressoes> ::= <lista-expressoes> ',' <expressao> | <expressao> 
+
+<chamada-comando> ::= <chamada> ‘;’
+
+<chamada> ::= <identificador> ‘(’  <lista-expressoes> ‘)’ | <identificador> ‘(’ ‘)’ 
+
+<expressao> ::= <expressao-ou>
+
+<expressao-ou> ::= <expressao-ou> '||' <expressao-e> | <expressao-e> 
+
+<expressao-e> ::= <expressao-e> ‘&&’ <expressao-igualdade> | <expressao-igualdade> 
+
+<expressao-igualdade> ::= <expressao-igualdade> <operador-igualdade> <expressao-relacional> | <expressao-relacional>
+
+<operador-igualdade> ::= ‘==’ | ‘!=’
+
+<expressao-relacional> ::= <expressao-aditiva> <operador-relacional> <expressao-aditiva> | <expressao-aditiva>
+
+<operador-relacional> ::= ‘<’ | ‘<=’ | ‘>’ | ‘>=’
+
+<expressao-aditiva> ::= <expressao-aditiva> <operador-aditivo> <expressao-multiplicativa> | <expressao-multiplicativa> 
+
+<operador-aditivo> ::= ‘+’ | ‘-’
+
+<expressao-multiplicativa> ::= <expressao-multiplicativa>  <operador-multiplicativo>  <expressao-unaria> | <expressao-unaria> 
+
+<operador-multiplicativo> ::= ‘*’ | ‘/’
+
+<expressao-unaria> ::= ‘-’ <expressao-unaria> | ‘!’ <expressao-unaria> | <expressao-primaria>
+
+<expressao-primaria> ::= <numero> | <booleano> | <identificador> | <chamada> | ‘(’ <expressao> ‘)’
+
+<numero> ::= <numero> <digito> | <digito> 
+
+<digito> ::= ‘0’ | ‘1’ | ‘2’ | ‘3’ | ‘4’ | ‘5’ | ‘6’ | ‘7’ | ‘8’ | ‘9’
+
+<booleano> ::= ‘true’ | ‘false’
+
+<identificador> ::= <identificador> <letra> |<identificador> <digito> |<identificador> "_"  | <letra> 
+
+<letra> ::= ‘a’ | ‘b’ | ... | ‘z’ | ‘A’ | ‘B’ | ... | ‘Z’
