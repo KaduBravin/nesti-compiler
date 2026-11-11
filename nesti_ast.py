@@ -1,7 +1,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
-
+from semantico import Categoria, Tipo, Simbolo
 
 # Classes base
 @dataclass
@@ -14,7 +14,7 @@ class Cmd(No):
 
 @dataclass
 class Expr(No):
-    pass
+    tipo: Tipo | None = field(default=None, init=False)
 
 # Classes 
 @dataclass 
@@ -60,6 +60,7 @@ class OpUnaria(Expr):
 @dataclass
 class Id(Expr):
     nome: str
+    simbolo: Simbolo | None = field(default=None, init=False)
 
 @dataclass
 class Num(Expr):
