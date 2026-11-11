@@ -79,7 +79,7 @@ class NestiParser:
         p[0] = ast.Parametro(
             tipo=p[1],
             nome=ast.Id(p[2], linha=p.lineno(2)), 
-            linha=p.lineno(1)
+            linha=p.lineno(2)
         )
 
     def p_declaracoes_variaveis(self,p):
@@ -102,13 +102,13 @@ class NestiParser:
                 tipo= p[1],
                 nome=ast.Id(p[2], linha=p.lineno(2)),
                 expr= p[4],
-                linha=p.lineno(1)
+                linha=p.lineno(2)
             )
         else:
             p[0] = ast.Decl_variavel(
                 tipo= p[1],
                 nome=ast.Id(p[2], linha=p.lineno(2)),
-                linha=p.lineno(1)
+                linha=p.lineno(2)
             )
 
 
@@ -247,7 +247,7 @@ class NestiParser:
         """ 
         chamada_comando : chamada ';'
         """
-        p[0] = ast.Chamada_Cmd(chamada=p[1], linha=p[1].linha) #TODO ver sobre p[1].linha
+        p[0] = ast.Chamada_Cmd(chamada=p[1], linha=p[1].linha) 
 
     def p_chamada(self,p):
         """ 
@@ -313,7 +313,7 @@ class NestiParser:
                 operador=p[2],
                 esquerdo=p[1],
                 direito=p[3],
-                linha=p.lineno(2)
+                linha=p[1].linha
             )
         else:
             p[0] = p[1]
@@ -335,7 +335,7 @@ class NestiParser:
                 operador=p[2],
                 esquerdo=p[1],
                 direito=p[3],
-                linha=p.lineno(2)
+                linha=p[1].linha
             )
         else:
             p[0] = p[1]
@@ -360,7 +360,7 @@ class NestiParser:
                 operador=p[2],
                 esquerdo=p[1],
                 direito=p[3],
-                linha=p.lineno(2)
+                linha=p[1].linha
             )
         else:
             p[0] = p[1]
@@ -382,7 +382,7 @@ class NestiParser:
                 operador=p[2],
                 esquerdo=p[1],
                 direito=p[3],
-                linha=p.lineno(2)
+                linha=p[1].linha
             )
         else:
             p[0] = p[1]
