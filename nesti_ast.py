@@ -2,7 +2,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 from semantico import Categoria, Tipo, Simbolo
-
 # Classes base
 @dataclass
 class No:

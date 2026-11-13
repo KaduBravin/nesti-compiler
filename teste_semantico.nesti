@@ -1,0 +1,4 @@
+program Teste {
+    int x;
+    bool x;
+}

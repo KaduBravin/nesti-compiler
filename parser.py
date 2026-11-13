@@ -4,6 +4,7 @@ from lexer import NestiLexer
 from nesti_ast_utils import print_ast
 import nesti_ast as ast
 import sys 
+from semantico import VisitadorSemantico
 
 #TODO perguntar sobre o lineno pq as linhas estão erradas na declaração e OpBin
 
@@ -490,3 +491,7 @@ if __name__ == '__main__':
         print_ast(ast)
     else:
         print("Análise concluída com erros.")
+
+    semantico = VisitadorSemantico()
+    semantico.visita(ast)
+    print(f'\n{semantico.tab_simbolos}')
