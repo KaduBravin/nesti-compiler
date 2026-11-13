@@ -72,7 +72,7 @@ class TabSimbolos:
         return "\n".join(linhas)
 
 class Visitador:
-    def visita(self, no):
+    def visita(self, no): 
         if no is None:
             return
         nome_metodo = f'visita_{type(no).__name__}'
@@ -151,5 +151,39 @@ class VisitadorSemantico(Visitador):
         
     
     def visita_Atrib(self, no):
-        pass
-    
+        #busca a variável na TS pra ver se ela existe
+        simbolo = self.tab_simbolos.buscar(no.variavel.nome)
+        if simbolo is None: #erro se não tiver sido declarada
+            print(f"[Erro - Linha: {no.linha}] - Variável '{no.variavel.nome}' não declarada.")
+            return
+        if simbolo.categoria not in (Categoria.VAR, Categoria.PARAM): #se nao é var nem param da erro
+            print(f"[Erro - Linha: {no.linha}] - '{no.variavel.nome}' não é um identificador atribuível.")
+            return 
+        
+        no.variavel.simbolo = simbolo
+        no.variavel.tipo = simbolo.tipo
+        self.visita(no.expressao)#visita a expressão que será atribuída (depois do =)
+        if no.variavel.tipo != no.expressao.tipo: #verifica se os tipos são compatíveis
+            print(f"[Erro - Linha: {no.linha}] - Tipos incompatíveis na atribuição.")
+
+    def visita_OpBin (self, no):
+        self.visita(no.esquerdo)
+        self.visita(no.direito)
+        tipo_resultante = self._verifica_tipo_bin(no.operador, no.esquerdo.tipo, no.direito.tipo, no.linha) # Verifica os tipos e define o tipo resultante
+        no.tipo = tipo_resultante
+
+    def _verifica_tipo_bin(self, operador, tipo_esq, tipo_dir, linha):
+        if operador in ('+', '-', '*', '/'): #ops aritméticas
+            if tipo_esq == Tipo.INT and tipo_dir == Tipo.INT:
+                return Tipo.INT
+        elif operador in ('<', '>', '<=', '>='): #ops relacionais
+            if tipo_esq == Tipo.INT and tipo_dir == Tipo.INT:
+                return Tipo.BOOL
+        elif operador in ('==', '!='): #igualdade
+            if tipo_esq == tipo_dir:
+                return Tipo.BOOL
+        elif operador in ('&&', '||'): #lógicas
+            if tipo_esq == Tipo.BOOL and tipo_dir == Tipo.BOOL:
+                return Tipo.BOOL
+
+        print(f"[Erro - Linha: {linha}] - Tipos incompatíveis para o operador '{operador}'.")
