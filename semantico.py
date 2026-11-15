@@ -26,7 +26,7 @@ class Tipo:
 class TabSimbolos:
     def __init__(self):
         self.escopos = [{}]
-        self.nivel = 0   
+        self.nivel = 0    
 
     def verifica_mesmo_nome(self, nome: str) -> bool:
         if nome in self.escopos[-1]:
@@ -86,6 +86,7 @@ class VisitadorSemantico(Visitador):
     def __init__(self):
         self.tab_simbolos = TabSimbolos()
         self.deslocamento = 0
+        self.funcao_atual = None
 
     def visita_Programa(self, no):
         """
@@ -137,14 +138,20 @@ class VisitadorSemantico(Visitador):
             print(f"[Erro - Linha: {no.linha}] - Função '{no.nome.nome}' já declarada no escopo atual.")
             return
           
-        no.nome.simbolo = s_funcao
 
+        no.nome.simbolo = s_funcao
+        funcao_anterior = self.funcao_atual
+        self.funcao_atual = s_funcao
+        
         self.tab_simbolos.abre_escopo()
+
         if qntd_params > 0:
             for param in no.parametros:
                 self.visita(param)
         self._visita_bloco(no)
+
         self.tab_simbolos.sair_escopo()
+        self.funcao_atual = funcao_anterior
 
     def _processa_parametros(self, no):
         tipos_params = []
@@ -189,7 +196,6 @@ class VisitadorSemantico(Visitador):
         self.visita(no.direito)
         if no.operador == "-":
             tipo_esperado = Tipo.INT
-
         else:
             tipo_esperado = Tipo.BOOL
 
@@ -199,11 +205,13 @@ class VisitadorSemantico(Visitador):
 
         no.tipo = tipo_esperado
 
-    def visita_OpBin (self, no):
+
+    def visita_OpBin(self, no):
         self.visita(no.esquerdo)
         self.visita(no.direito)
         tipo_resultante = self._verifica_tipo_bin(no.operador, no.esquerdo.tipo, no.direito.tipo, no.linha) # Verifica os tipos e define o tipo resultante
         no.tipo = tipo_resultante
+
 
     def _verifica_tipo_bin(self, operador, tipo_esq, tipo_dir, linha):
         tipo_resultante = None
@@ -221,7 +229,7 @@ class VisitadorSemantico(Visitador):
         elif operador in ('==', '!='): #igualdade
             #TODO
             tipo_esperado = "Dois INT ou dois BOOL"
-            if tipo_esq == tipo_dir:
+            if tipo_esq == tipo_dir in (Tipo.INT, Tipo.BOOL):
                 tipo_resultante = Tipo.BOOL
 
         elif operador in ('&&', '||'): #lógicas
@@ -238,6 +246,7 @@ class VisitadorSemantico(Visitador):
 
     def visita_Num(self, no):
         no.tipo = Tipo.INT
+
 
     def visita_Bool(self, no):
         no.tipo = Tipo.BOOL
@@ -261,24 +270,25 @@ class VisitadorSemantico(Visitador):
         for expr in no.ids:
             self.visita(expr)
 
+
     def visita_Leitura(self, no):
         for id in no.ids:
             self.visita(id)
 
-    def visita_Repeticao(self, no):
+    def _verifica_condicao(self, no):
         self.visita(no.condicao)
         if no.condicao.tipo != Tipo.BOOL:
             print(f"[Erro - Linha: {no.linha}] - A condição deve ser do tipo BOOL.")
 
+
+    def visita_Repeticao(self, no):
+        self._verifica_condicao(no)
         for cmd in no.bloco:
             self.visita(cmd)
 
 
     def visita_Condicional(self, no):
-        self.visita(no.condicao)
-        if no.condicao.tipo != Tipo.BOOL:
-            print(f"[Erro - Linha: {no.linha}] - A condição deve ser do tipo BOOL.")
-
+        self._verifica_condicao(no)
         for cmd in no.bloco_if:
             self.visita(cmd)
 
@@ -288,19 +298,19 @@ class VisitadorSemantico(Visitador):
 
 
     def _verifica_chamada(self, no):
-        #busca a variável na TS pra ver se ela existe
+        # busca a variável na TS pra ver se ela existe
         simbolo = self.tab_simbolos.buscar(no.nome.nome)
-        if simbolo is None: #erro se não tiver sido declarada
+        if simbolo is None: # erro se não tiver sido declarada
             print(f"[Erro - Linha: {no.linha}] - Função '{no.nome.nome}' não declarada.")
-            return
+            return False
 
         if simbolo.categoria != Categoria.FUNC:
             print(f"[Erro - Linha: {no.linha}] - A chamada para {no.nome.nome} não corresponde a uma função.")
+            return False
 
         no.nome.simbolo = simbolo
 
         argumentos = []
-
         if no.argumentos != None: 
             argumentos = no.argumentos
 
@@ -308,13 +318,13 @@ class VisitadorSemantico(Visitador):
 
         if qntd_argumentos != simbolo.qntd_params:
             print(f"[Erro - Linha: {no.linha}] - Função {no.nome.nome} esperava {simbolo.qntd_params} parâmetros  e recebeu {qntd_argumentos}.")
-
+            return False
 
         if not self._verifica_argumentos(argumentos,simbolo.params):
-            return 
-
+            return False 
 
         no.tipo = simbolo.tipo_retorno
+        return True
 
 
     def visita_Chamada_Cmd(self, no):
@@ -322,22 +332,44 @@ class VisitadorSemantico(Visitador):
 
 
     def visita_Chamada(self, no):
-        self._verifica_chamada(no)
+        if not self._verifica_chamada(no):
+            return 
+        
         if no.tipo == Tipo.VOID:
             print(f"[Erro - Linha: {no.linha}] - Função {no.nome.nome} do tipo VOID não pode ser utilizada em expressão.")
-
+            return
 
     def _verifica_argumentos(self, argumentos, tipo_params):
         resposta = True
-        #TODO: ver sobre iterar pra saber qual argumento deu erro
-        for arg, param in argumentos, tipo_params:
+        for i in range(len(argumentos)):
+            arg = argumentos[i]
+            tipo_param = tipo_params[i]
             self.visita(arg)
 
-            if arg.tipo != param:
-                print(f"[Erro - Linha: {arg.linha}] - O argumento {arg.tipo} deveria ser do tipo {param}.")
+            if arg.tipo != tipo_param:
+                print(f"[Erro - Linha: {arg.linha}] - Argumento {i + 1} - {arg.tipo} deveria ser do tipo {tipo_param}.")
                 resposta = False
-
         return resposta
+
+    def visita_Ret(self, no):
+        if self.funcao_atual is None:
+            print(f"[Erro - Linha: {no.linha}] - Comando 'return' fora de função.")
+            return
+        
+        if self.funcao_atual.tipo_retorno == Tipo.VOID and no.retorno is not None:
+            print(f"[Erro - Linha: {no.linha}] - Função do tipo VOID não deve retornar valor.")
+            return
+        
+        self.visita(no.retorno)
+        if no.retorno is not None:
+            if self.funcao_atual.tipo_retorno != no.retorno.tipo:
+                print(f"[Erro - Linha: {no.linha}] - Tipo de retorno da função '{self.funcao_atual.tipo_retorno}' não corresponde ao tipo do valor retornado '{no.retorno.tipo}'.")
+                return
+        else:
+            if self.funcao_atual.tipo_retorno != Tipo.VOID:
+                print(f"[Erro - Linha: {no.linha}] - Função '{self.funcao_atual.tipo_retorno}' deve retornar um valor.")
+                return
+        
 
 
 
