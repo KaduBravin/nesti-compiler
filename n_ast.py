@@ -1,8 +1,9 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
-from semantico import Categoria, Tipo, Simbolo
+from defs import Tipo, Simbolo
 # Classes base
+
 @dataclass
 class No:
     linha: int = field(kw_only=True)
@@ -18,7 +19,7 @@ class Expr(No):
 # Classes 
 @dataclass 
 class Programa(No):
-    nome: Id
+    id: Id
     variaveis: list[Decl_variavel]
     funcoes: list[Decl_funcao]
     comandos: list[Cmd]
@@ -26,12 +27,12 @@ class Programa(No):
 @dataclass
 class Decl_variavel(No):
     tipo: Literal['int', 'bool']
-    nome: Id
+    id: Id
     expr: Expr | None = None
 
 @dataclass
 class Decl_funcao(No):
-    nome: Id
+    id: Id
     tipo_retorno: Literal['int', 'bool', 'void']
     variaveis: list[Decl_variavel]
     funcoes: list[Decl_funcao]
@@ -40,8 +41,8 @@ class Decl_funcao(No):
 
 @dataclass
 class Parametro(No):
+    id: Id
     tipo: Literal['int', 'bool']
-    nome: Id
 
 @dataclass
 class OpBin(Expr):
@@ -71,12 +72,12 @@ class Bool(Expr):
 
 @dataclass
 class Chamada(Expr):
-    nome: Id
+    id: Id
     argumentos: list[Expr] | None = None
 
 @dataclass
 class Atrib(Cmd):
-    variavel: Id
+    id: Id
     expressao: Expr
 
 @dataclass
@@ -89,7 +90,7 @@ class Leitura(Cmd):
 
 @dataclass
 class Escrita(Cmd):
-    ids: list[Expr]
+    exprs: list[Expr]
 
 @dataclass
 class Condicional(Cmd):

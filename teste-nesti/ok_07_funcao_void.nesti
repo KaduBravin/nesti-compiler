@@ -3,6 +3,5 @@ program Procedimento {
 		print(n); 
 		return; 
 	} 
-	
 	mostrar(12); 
 }

@@ -1,8 +1,8 @@
 import ply.lex as lex
 import ply.yacc as yacc
 from lexer import NestiLexer
-from nesti_ast_utils import print_ast
-import nesti_ast as ast
+from ast_utils import print_ast
+import n_ast as ast
 import sys 
 from semantico import VisitadorSemantico
 
@@ -23,7 +23,7 @@ class NestiParser:
         programa : PROGRAM ID '{' declaracoes_variaveis declaracoes_funcoes comandos '}'
         """
         p[0] = ast.Programa(
-        nome=ast.Id(p[2], linha=p.lineno(2)),
+        id=ast.Id(p[2], linha=p.lineno(2)),
         variaveis=p[4], 
         funcoes=p[5], 
         comandos=p[6], 
@@ -47,7 +47,7 @@ class NestiParser:
         """
         if len(p) == 13:
             p[0] = ast.Decl_funcao(
-            nome=ast.Id(p[2], linha=p.lineno(2)), 
+            id=ast.Id(p[2], linha=p.lineno(2)),
             tipo_retorno=p[7], 
             variaveis=p[9], 
             funcoes=p[10], 
@@ -57,7 +57,7 @@ class NestiParser:
             )
         else: 
             p[0] = ast.Decl_funcao(
-            nome=ast.Id(p[2], linha=p.lineno(2)), 
+            id=ast.Id(p[2], linha=p.lineno(2)),
             tipo_retorno=p[6], 
             variaveis=p[8], 
             funcoes=p[9], 
@@ -82,7 +82,7 @@ class NestiParser:
         """
         p[0] = ast.Parametro(
             tipo=p[1],
-            nome=ast.Id(p[2], linha=p.lineno(2)), 
+            id=ast.Id(p[2], linha=p.lineno(2)),
             linha=p.lineno(2)
         )
 
@@ -104,14 +104,14 @@ class NestiParser:
         if len(p) == 6:
             p[0] = ast.Decl_variavel(
                 tipo= p[1],
-                nome=ast.Id(p[2], linha=p.lineno(2)),
+                id=ast.Id(p[2], linha=p.lineno(2)),
                 expr= p[4],
                 linha=p.lineno(2)
             )
         else:
             p[0] = ast.Decl_variavel(
                 tipo= p[1],
-                nome=ast.Id(p[2], linha=p.lineno(2)),
+                id=ast.Id(p[2], linha=p.lineno(2)),
                 linha=p.lineno(2)
             )
 
@@ -158,7 +158,7 @@ class NestiParser:
         atribuicao : ID ATRIB expressao ';' 
         """
         p[0] = ast.Atrib(
-            variavel=ast.Id(p[1], linha=p.lineno(1)),
+            id=ast.Id(p[1], linha=p.lineno(1)),
             expressao=p[3],
             linha=p.lineno(1)
         )
@@ -235,7 +235,7 @@ class NestiParser:
         """ 
         escrita : PRINT '(' lista_expressoes ')' ';'
         """
-        p[0] = ast.Escrita(ids=p[3],linha=p.lineno(1))
+        p[0] = ast.Escrita(exprs=p[3],linha=p.lineno(1))
 
     def p_lista_expressoes(self,p):
         """ 
@@ -260,13 +260,13 @@ class NestiParser:
         """
         if len(p) == 5:
             p[0] = ast.Chamada(
-                nome= ast.Id(p[1], linha=p.lineno(1)),
+                id=ast.Id(p[1], linha=p.lineno(1)),
                 argumentos=p[3],
                 linha=p.lineno(1)
             )
         else:
             p[0] = ast.Chamada(
-                nome = ast.Id(p[1], linha=p.lineno(1)),
+                id=ast.Id(p[1], linha=p.lineno(1)),
                 linha=p.lineno(1)
             )
 
@@ -494,7 +494,3 @@ if __name__ == '__main__':
         print_ast(ast)
     else:
         print("Análise concluída com erros.")
-
-    semantico = VisitadorSemantico()
-    semantico.visita(ast)
-    print(f'\n{semantico.tab_simbolos}')

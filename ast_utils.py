@@ -1,6 +1,6 @@
 from dataclasses import fields
 
-from nesti_ast import No
+from n_ast import No
 
 
 def print_ast(no, nivel=0):

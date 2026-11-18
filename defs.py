@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from dataclasses import dataclass
 
 if TYPE_CHECKING:
-    import nesti_ast as ast
+    import ast as ast
 
 
 @dataclass
@@ -12,7 +12,8 @@ class Simbolo:
     tipo: Tipo | None = None
 
     tipo_retorno: Tipo | None = None
-    qntd_var_locais: Tipo | None = None
+    tem_retorno: bool = False
+    qntd_var_locais: int | None = None
     params: list[str] | None = None
     qntd_params: int | None = None  
 
@@ -20,6 +21,7 @@ class Simbolo:
     deslocamento: int | None = None
 
     rotulo: int | None = None
+
 
 
 class Categoria:
