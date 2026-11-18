@@ -6,7 +6,6 @@ import nesti_ast as ast
 import sys 
 from semantico import VisitadorSemantico
 
-#TODO perguntar sobre o lineno pq as linhas estão erradas na declaração e OpBin
 
 class NestiParser:
 
@@ -24,8 +23,12 @@ class NestiParser:
         programa : PROGRAM ID '{' declaracoes_variaveis declaracoes_funcoes comandos '}'
         """
         p[0] = ast.Programa(
-            ast.Id(p[2], linha=p.lineno(2)),
-            p[4], p[5], p[6], linha=p.lineno(1))
+        nome=ast.Id(p[2], linha=p.lineno(2)),
+        variaveis=p[4], 
+        funcoes=p[5], 
+        comandos=p[6], 
+        linha=p.lineno(1)
+        )
 
     def p_declaracoes_funcoes(self, p):
         """

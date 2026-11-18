@@ -1,27 +1,9 @@
 from __future__ import annotations
 from dataclasses import dataclass
+import nesti_ast as ast
+from nesti_defs import Visitador, Simbolo, Categoria, Tipo
 
 #TODO: precisa ver sobre o deslocamento para fazer a geração de código
-
-@dataclass
-class Simbolo:
-    categoria: Categoria
-    deslocamento: int | None = None
-    tipo: Tipo | None = None
-    tipo_retorno: Tipo | None = None
-    params: list[str] | None = None
-    qntd_params: int | None = None  
-
-class Categoria:
-    PROGRAM = 'program'
-    VAR = 'var'
-    PARAM = 'param'
-    FUNC = 'func'
-
-class Tipo:
-    INT = 'int'
-    BOOL = 'bool'
-    VOID = 'void'
 
 class TabSimbolos:
     def __init__(self):
@@ -71,35 +53,30 @@ class TabSimbolos:
         linhas.append("]")
         return "\n".join(linhas)
 
-class Visitador:
-    def visita(self, no): 
-        if no is None:
-            return
-        nome_metodo = f'visita_{type(no).__name__}'
-        visitador = getattr(self, nome_metodo, self.visita_padrao)
-        return visitador(no)
-
-    def visita_padrao(self, no):
-        raise NotImplementedError(f'Visita não implementada: {type(no).__name__}')
-
 class VisitadorSemantico(Visitador):
     def __init__(self):
         self.tab_simbolos = TabSimbolos()
         self.deslocamento = 0
         self.funcao_atual = None
+        self.erros = []
 
-    def visita_Programa(self, no):
+    def erro(self, linha: int, mensagem: str):
+        self.erros.append(f"[Erro - Linha: {linha}] - {mensagem}")
+
+
+    def visita_Programa(self, no: ast.Programa):
         """
         Função que visita o nó do programa, criando um símbolo para o programa e instalando-o na tabela de símbolos. 
         Em seguida, visita o bloco do programa.
         """
         s_programa = Simbolo(categoria=Categoria.PROGRAM)
         self.tab_simbolos.instalar(no.nome.nome, s_programa)
+        #TODO: trocar esse nome para ID
         no.nome.simbolo = s_programa
 
         self._visita_bloco(no)
 
-    def _visita_bloco(self, no):
+    def _visita_bloco(self, no: ast.Programa):
         for decl_var in no.variaveis:
             self.visita(decl_var)
 
@@ -109,7 +86,9 @@ class VisitadorSemantico(Visitador):
         for cmd in no.comandos:
             self.visita(cmd)
 
-    def visita_Decl_variavel(self, no):
+        #TODO: separar o visita_bloco da função e do programa 
+
+    def visita_Decl_variavel(self, no: ast.Decl_variavel):
         s_variavel = Simbolo(categoria=Categoria.VAR, tipo=no.tipo)
 
         instalou = self.tab_simbolos.instalar(no.nome.nome, s_variavel) 
@@ -119,8 +98,7 @@ class VisitadorSemantico(Visitador):
             return 
         
         no.nome.simbolo = s_variavel
-        #TODO: verificar se a atrib desse tipo está duplicado - colocar no visita ID
-        no.nome.tipo = no.tipo
+       
        
         if no.expr is not None:   
             self.visita(no.expr)
@@ -128,7 +106,7 @@ class VisitadorSemantico(Visitador):
                 print(f"[Erro - Linha: {no.linha}] - Tipos incompatíveis na atribuição.")
                          
             
-    def visita_Decl_funcao(self, no):
+    def visita_Decl_funcao(self, no: ast.Decl_funcao):
         tipos_params, qntd_params = self._processa_parametros(no)
         s_funcao = Simbolo(categoria=Categoria.FUNC, tipo_retorno=no.tipo_retorno, params=tipos_params, qntd_params=qntd_params)
         
@@ -153,14 +131,14 @@ class VisitadorSemantico(Visitador):
         self.tab_simbolos.sair_escopo()
         self.funcao_atual = funcao_anterior
 
-    def _processa_parametros(self, no):
+    def _processa_parametros(self, no: ast.Decl_funcao):
         tipos_params = []
         if no.parametros:
             for param in no.parametros:
                 tipos_params.append(param.tipo)
         return tipos_params, len(tipos_params)
 
-    def visita_Parametro(self, no):
+    def visita_Parametro(self, no: ast.Parametro):
         simbolo = Simbolo(categoria=Categoria.PARAM, tipo=no.tipo)
         instalou = self.tab_simbolos.instalar(no.nome.nome, simbolo)
         if not instalou:
@@ -172,7 +150,7 @@ class VisitadorSemantico(Visitador):
         no.nome.tipo = no.tipo
         
     
-    def visita_Atrib(self, no):
+    def visita_Atrib(self, no: ast.Atrib):
         #busca a variável na TS pra ver se ela existe
         simbolo = self.tab_simbolos.buscar(no.variavel.nome)
         if simbolo is None: #erro se não tiver sido declarada
@@ -192,7 +170,7 @@ class VisitadorSemantico(Visitador):
             print(f"[Erro - Linha: {no.linha}] - Tipos incompatíveis na atribuição.")
             return
 
-    def visita_OpUnaria(self, no):
+    def visita_OpUnaria(self, no: ast.OpUnaria):
         self.visita(no.direito)
         if no.operador == "-":
             tipo_esperado = Tipo.INT
@@ -206,7 +184,7 @@ class VisitadorSemantico(Visitador):
         no.tipo = tipo_esperado
 
 
-    def visita_OpBin(self, no):
+    def visita_OpBin(self, no: ast.OpBin):
         self.visita(no.esquerdo)
         self.visita(no.direito)
         tipo_resultante = self._verifica_tipo_bin(no.operador, no.esquerdo.tipo, no.direito.tipo, no.linha) # Verifica os tipos e define o tipo resultante
@@ -244,14 +222,14 @@ class VisitadorSemantico(Visitador):
         return tipo_resultante
 
 
-    def visita_Num(self, no):
+    def visita_Num(self, no: ast.Num):
         no.tipo = Tipo.INT
 
 
-    def visita_Bool(self, no):
+    def visita_Bool(self, no: ast.Bool):
         no.tipo = Tipo.BOOL
 
-    def visita_Id(self, no):
+    def visita_Id(self, no: ast.Id):
         #busca a variável na TS pra ver se ela existe
         simbolo = self.tab_simbolos.buscar(no.nome)
         if simbolo is None: #erro se não tiver sido declarada
@@ -266,28 +244,28 @@ class VisitadorSemantico(Visitador):
         no.tipo = simbolo.tipo
 
 
-    def visita_Escrita(self, no):
+    def visita_Escrita(self, no: ast.Escrita):
         for expr in no.ids:
             self.visita(expr)
 
 
-    def visita_Leitura(self, no):
+    def visita_Leitura(self, no: ast.Leitura):
         for id in no.ids:
             self.visita(id)
 
-    def _verifica_condicao(self, no):
+    def _verifica_condicao(self, no: ast.Condicional):
         self.visita(no.condicao)
         if no.condicao.tipo != Tipo.BOOL:
             print(f"[Erro - Linha: {no.linha}] - A condição deve ser do tipo BOOL.")
 
 
-    def visita_Repeticao(self, no):
+    def visita_Repeticao(self, no: ast.Repeticao):
         self._verifica_condicao(no)
         for cmd in no.bloco:
             self.visita(cmd)
 
 
-    def visita_Condicional(self, no):
+    def visita_Condicional(self, no: ast.Condicional):
         self._verifica_condicao(no)
         for cmd in no.bloco_if:
             self.visita(cmd)
@@ -297,7 +275,7 @@ class VisitadorSemantico(Visitador):
                 self.visita(cmd)
 
 
-    def _verifica_chamada(self, no):
+    def _verifica_chamada(self, no: ast.Chamada):
         # busca a variável na TS pra ver se ela existe
         simbolo = self.tab_simbolos.buscar(no.nome.nome)
         if simbolo is None: # erro se não tiver sido declarada
@@ -327,11 +305,11 @@ class VisitadorSemantico(Visitador):
         return True
 
 
-    def visita_Chamada_Cmd(self, no):
+    def visita_Chamada_Cmd(self, no: ast.Chamada_Cmd):
         self._verifica_chamada(no.chamada)
 
 
-    def visita_Chamada(self, no):
+    def visita_Chamada(self, no: ast.Chamada):
         if not self._verifica_chamada(no):
             return 
         
@@ -351,7 +329,7 @@ class VisitadorSemantico(Visitador):
                 resposta = False
         return resposta
 
-    def visita_Ret(self, no):
+    def visita_Ret(self, no: ast.Ret):
         if self.funcao_atual is None:
             print(f"[Erro - Linha: {no.linha}] - Comando 'return' fora de função.")
             return
