@@ -9,7 +9,7 @@ class TabSimbolos:
     def __init__(self):
         self.escopos = [{}]
         self.nivel = 0    
-
+        self.deslocamento = 0
 
     # coloca um símbolo na tabela
     def instalar(self, nome: str, simbolo: Simbolo):
@@ -39,7 +39,7 @@ class TabSimbolos:
     def abre_escopo(self):
         self.escopos.append({})
         self.nivel += 1
-
+        self.deslocamento = 0
 
     # fecha o escopo diminuindo um nível
     def sair_escopo(self):
@@ -59,7 +59,6 @@ class TabSimbolos:
 class VisitadorSemantico(Visitador):
     def __init__(self):
         self.tab_simbolos = TabSimbolos()
-        self.deslocamento = 0
         self.erros = []
         self.funcao_atual = None
 
@@ -91,6 +90,9 @@ class VisitadorSemantico(Visitador):
         for decl_var in no.variaveis:
             self.visita(decl_var)
 
+        #Armazena a quantidade de variáveis locais
+        no.id.simbolo.qntd_var_locais = self.tab_simbolos.deslocamento
+
         for decl_func in no.funcoes:
             self.visita(decl_func)
             
@@ -109,22 +111,33 @@ class VisitadorSemantico(Visitador):
 
 
     def visita_Decl_variavel(self, no: ast.Decl_variavel):
-        s_variavel = Simbolo(categoria=Categoria.VAR, tipo=no.tipo)
+        escopo_atual = self.tab_simbolos.nivel
+        deslocamento = self.tab_simbolos.deslocamento 
+        s_variavel = Simbolo(categoria=Categoria.VAR, tipo=no.tipo, escopo=escopo_atual, deslocamento=deslocamento)
+
 
         instalou = self.tab_simbolos.instalar(no.id.nome, s_variavel)
         if not instalou:
             self.erro(no.linha, f"{no.id.nome} já declarada no escopo atual.")
             return 
         
+        #Atualiza o deslocamento das variaveis
+        self.tab_simbolos.deslocamento += 1
+        
         self._vincula_simbolo(no.id, s_variavel)
-           
-        self.visita(no.expr)
-        self._confere_tipo(no.expr, no.tipo, "Tipos incompatíveis na inicialização.")
+
+        if no.expr is not None: 
+            self.visita(no.expr)
+            self._confere_tipo(no.expr, no.tipo, "Tipos incompatíveis na inicialização.")
 
 
     def visita_Decl_funcao(self, no: ast.Decl_funcao):
         tipos_params, qntd_params = self._processa_parametros(no)
-        s_funcao = Simbolo(categoria=Categoria.FUNC, tipo_retorno=no.tipo_retorno, params=tipos_params, qntd_params=qntd_params)
+        s_funcao = Simbolo(categoria=Categoria.FUNC, 
+                           tipo_retorno=no.tipo_retorno, 
+                           params=tipos_params, 
+                           qntd_params=qntd_params,
+                           escopo=self.tab_simbolos.nivel)
         
         instalou = self.tab_simbolos.instalar(no.id.nome, s_funcao)
         if not instalou:
@@ -137,10 +150,15 @@ class VisitadorSemantico(Visitador):
         
         self.tab_simbolos.abre_escopo()
 
-        if qntd_params > 0:
-            for param in no.parametros:
-                self.visita(param)
 
+        if qntd_params > 0:
+            self.tab_simbolos.deslocamento = -5 
+            for param in no.parametros:
+                if self.visita(param):
+                    self.tab_simbolos.deslocamento -= 1
+
+
+        self.tab_simbolos.deslocamento = 0
         # visita todo o corpo da função 
         self._visita_bloco(no)
 
@@ -161,26 +179,30 @@ class VisitadorSemantico(Visitador):
 
 
     def visita_Parametro(self, no: ast.Parametro):
-        s_parametro = Simbolo(categoria=Categoria.PARAM, tipo=no.tipo)
+        escopo_atual = self.tab_simbolos.nivel
+        deslocameno = self.tab_simbolos.deslocamento
+        s_parametro = Simbolo(categoria=Categoria.PARAM, tipo=no.tipo, escopo=escopo_atual, deslocamento=deslocameno)
 
         instalou = self.tab_simbolos.instalar(no.id.nome, s_parametro)
         if not instalou:
             self.erro(no.linha, f"Parâmetro '{no.id.nome}' já declarado no escopo atual.")
-            return
+            return False
         
         self._vincula_simbolo(no.id, s_parametro)
+
+        return True
         
     
     def visita_Atrib(self, no: ast.Atrib):
         # busca a variável na TS pra ver se ela existe
-        if not self.visita(no.id):
-            return
-        
+        existe_id = self.visita(no.id)
+    
         # visita a expressão que será atribuída (depois do =)
         self.visita(no.expressao) 
 
         # verifica se os tipos são compatíveis
-        self._confere_tipo(no.expressao, no.id.tipo, "Tipos incompatíveis na atribuição.")
+        return (existe_id and self._confere_tipo(no.expressao, no.id.tipo, "Tipos incompatíveis na atribuição."))
+
 
     def visita_OpUnaria(self, no: ast.OpUnaria):
         self.visita(no.direito)
@@ -319,6 +341,7 @@ class VisitadorSemantico(Visitador):
 
         qntd_argumentos = len(argumentos)
 
+        #TODO: ver se retorna direto ou se analisa se tem erro em cada argumento
         if qntd_argumentos != simbolo.qntd_params:
             self.erro(no.linha, f"Função {no.id.nome} esperava {simbolo.qntd_params} parâmetros e recebeu {qntd_argumentos}.")
             return False

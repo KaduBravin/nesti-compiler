@@ -14,13 +14,14 @@ class Simbolo:
     tipo_retorno: Tipo | None = None
     tem_retorno: bool = False
     qntd_var_locais: int | None = None
-    params: list[str] | None = None
+    params: list[Tipo] | None = None
     qntd_params: int | None = None  
 
     escopo: int | None = None
     deslocamento: int | None = None
 
-    rotulo: int | None = None
+    rotulo: str | None = None
+    rotulo_saida: str | None = None
 
 
 
