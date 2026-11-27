@@ -4,24 +4,28 @@ from defs import Visitador, Simbolo, Categoria, Tipo
 
 #TODO: precisa ver sobre o deslocamento para fazer a geração de código
 
-class MEPA:
-    SOMA = '+',
-    SUBT = '-',
-    MULT = '*'
-    DIVI = '/',
-    DISJ = '||',
-    CONJ = '&&',
-    CMIG = '==',
-    CMDG = '!=',
-    CMME = '<',
-    CMMA = '>',
-    CMAG = '>=',
-    CMEG = '<=',
-    NEGA = '!',
-    INVR = '-', #TODO: verificar se usamos enumerado ou dict igual a prof
-
-
 class GeradorCodigo(Visitador):
+    MEPA_BIN = {
+        '+' : 'SOMA',
+        '-' : 'SUBT',
+        '*' : 'MULT',
+        '/' : 'DIVI',
+        '||': 'DISJ',
+        '&&': 'CONJ',
+        '==': 'CMIG',
+        '!=': 'CMDG',
+        '<' : 'CMME',
+        '>' : 'CMMA',
+        '>=': 'CMAG',
+        '<=': 'CMEG'
+        }
+
+    # Separar SUBT de INVR
+    MEPA_UNARIA = {
+        '!' : 'NEGA',
+        '-' : 'INVR'
+        }
+
     def __init__(self):
         self.instrucoes = []
         self.qntd_rotulos = 0
@@ -40,8 +44,6 @@ class GeradorCodigo(Visitador):
 
     def _gerar_rotulo(self, rotulo: str):
         self.instrucoes.append(f"{rotulo}: NADA")
-
-
 
     def visita_Programa(self, no: ast.Programa):
         s_simbolo = no.id.simbolo
@@ -140,23 +142,31 @@ class GeradorCodigo(Visitador):
     
 
     def visita_OpUnaria(self, no: ast.OpUnaria):
-        pass
+        self.visita(no.direito)
+        self._gerar(self.MEPA_UNARIA[no.operador])
+        
 
     def visita_OpBin(self, no: ast.OpBin):
-        pass
+        self.visita(no.esquerdo)
+        self.visita(no.direito)
 
-   
+        self._gerar(self.MEPA_BIN[no.operador])
+
     def visita_Num(self, no: ast.Num):
         self._gerar(f"CRCT {no.valor}")
 
 
     def visita_Bool(self, no: ast.Bool):
-        pass
-
+        if no.valor == True:
+            valor = 1
+        else:
+            valor = 0
+        self._gerar(f"CRCT {valor}")
+        
     
     def visita_Id(self, no: ast.Id):
-        pass
-
+        s_simbolo = no.simbolo
+        self._gerar(f"CRVL {s_simbolo.escopo}, {s_simbolo.deslocamento}")
 
     def visita_Escrita(self, no: ast.Escrita):
         for expr in no.exprs:
@@ -185,7 +195,6 @@ class GeradorCodigo(Visitador):
         self._gerar_rotulo(rotulo_fim)
 
 
-
     def visita_Condicional(self, no: ast.Condicional):
         #TODO: gerar primeiro o rotulo de fim 
         self.visita(no.condicao)
@@ -211,7 +220,6 @@ class GeradorCodigo(Visitador):
             self._gerar_rotulo(rotulo_fim)
         
             
-
     def visita_Chamada_Cmd(self, no: ast.Chamada_Cmd):
         pass
 
