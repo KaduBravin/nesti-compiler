@@ -2,7 +2,6 @@ from __future__ import annotations
 import n_ast as ast
 from defs import Visitador, Simbolo, Categoria, Tipo
 
-#TODO: precisa ver sobre o deslocamento para fazer a geração de código
 
 class GeradorCodigo(Visitador):
     MEPA_BIN = {
@@ -196,35 +195,51 @@ class GeradorCodigo(Visitador):
 
 
     def visita_Condicional(self, no: ast.Condicional):
-        #TODO: gerar primeiro o rotulo de fim 
         self.visita(no.condicao)
+
+        rotulo_fim = self._novo_rotulo()
+
+        if no.bloco_else is None: 
         
-        rotulo_desvio = self._novo_rotulo()
-        self._gerar(f"DSVF {rotulo_desvio}")
+            self._gerar(f"DSVF {rotulo_fim}")
 
-        for cmd in no.bloco_if:
-            self.visita(cmd)
-
-        self._gerar_rotulo(rotulo_desvio)
-
-        if no.bloco_else is not None: 
-            rotulo_fim = self._novo_rotulo()
-
-            self._gerar(f"DSVS {rotulo_fim}")
-
-
-            for cmd in no.bloco_else:
+            for cmd in no.bloco_if:
                 self.visita(cmd)
 
 
-            self._gerar_rotulo(rotulo_fim)
-        
+        else: 
+            rotulo_else = self._novo_rotulo()
+
+            self._gerar(f"DSVF {rotulo_else}")
+
+            for cmd in no.bloco_if:
+                self.visita(cmd)
+
+            self._gerar(f"DSVS {rotulo_fim}")
+
+            self._gerar_rotulo(rotulo_else)
+            
+            for cmd in no.bloco_else:
+                self.visita(cmd)
+
+        self._gerar_rotulo(rotulo_fim)
+
+          
             
     def visita_Chamada_Cmd(self, no: ast.Chamada_Cmd):
-        pass
+        self.visita(no.chamada)
+
 
     def visita_Chamada(self, no: ast.Chamada):
-        pass
+        s_simbolo = no.id.simbolo
+
+        if s_simbolo.tem_retorno != Tipo.VOID: 
+            self._gerar(f"AMEM 1")
+
+        for args in reversed(no.argumentos):
+            self.visita(args)
+
+        self.gerar(f"CHPR {s_simbolo.rotulo}, {self.nivel_atual}")
 
 
     def visita_Ret(self, no: ast.Ret):
