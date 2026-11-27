@@ -46,7 +46,6 @@ class GeradorCodigo(Visitador):
 
     def visita_Programa(self, no: ast.Programa):
         s_simbolo = no.id.simbolo
-        s_simbolo.qntd_var_locais
         self._gerar("INPP")
 
         n_locais = s_simbolo.qntd_var_locais 
@@ -72,7 +71,7 @@ class GeradorCodigo(Visitador):
         if no.funcoes:
             rotulo_inicio = self._novo_rotulo()
 
-            self.gerar(f"DSVS {rotulo_inicio}")
+            self._gerar(f"DSVS {rotulo_inicio}")
 
             for decl_func in no.funcoes:
                 self.visita(decl_func)
@@ -87,7 +86,7 @@ class GeradorCodigo(Visitador):
         if no.expr is not None:
             self.visita(no.expr)
             s_simbolo = no.id.simbolo
-            self._gerar(f"ARMZ {s_simbolo.escopo}, {s_simbolo.deslocamento}")
+            self._gerar(f"ARMZ {s_simbolo.escopo},{s_simbolo.deslocamento}")
 
 
     def visita_Decl_funcao(self, no: ast.Decl_funcao):
@@ -113,7 +112,7 @@ class GeradorCodigo(Visitador):
         rotulo_saida = self._novo_rotulo()
         s_simbolo.rotulo_saida = rotulo_saida 
 
-        self.visita_bloco(no)
+        self._visita_bloco(no)
 
         self._gerar_rotulo(rotulo_saida)
 
@@ -137,7 +136,7 @@ class GeradorCodigo(Visitador):
     def visita_Atrib(self, no: ast.Atrib):
         s_simbolo = no.id.simbolo
         self.visita(no.expressao)
-        self._gerar(f"ARMZ {s_simbolo.escopo}, {s_simbolo.deslocamento}")
+        self._gerar(f"ARMZ {s_simbolo.escopo},{s_simbolo.deslocamento}")
     
 
     def visita_OpUnaria(self, no: ast.OpUnaria):
@@ -156,7 +155,7 @@ class GeradorCodigo(Visitador):
 
 
     def visita_Bool(self, no: ast.Bool):
-        if no.valor == True:
+        if no.valor == 'true':
             valor = 1
         else:
             valor = 0
@@ -165,7 +164,7 @@ class GeradorCodigo(Visitador):
     
     def visita_Id(self, no: ast.Id):
         s_simbolo = no.simbolo
-        self._gerar(f"CRVL {s_simbolo.escopo}, {s_simbolo.deslocamento}")
+        self._gerar(f"CRVL {s_simbolo.escopo},{s_simbolo.deslocamento}")
 
     def visita_Escrita(self, no: ast.Escrita):
         for expr in no.exprs:
@@ -176,7 +175,7 @@ class GeradorCodigo(Visitador):
     def visita_Leitura(self, no: ast.Leitura):
         for id in no.ids:
             self._gerar("LEIT")
-            self._gerar(f"ARMZ {id.simbolo.escopo}, {id.simbolo.deslocamento}")
+            self._gerar(f"ARMZ {id.simbolo.escopo},{id.simbolo.deslocamento}")
 
 
     def visita_Repeticao(self, no: ast.Repeticao):
@@ -229,17 +228,21 @@ class GeradorCodigo(Visitador):
     def visita_Chamada_Cmd(self, no: ast.Chamada_Cmd):
         self.visita(no.chamada)
 
+        if no.chamada.id.simbolo.tipo_retorno != Tipo.VOID:
+            self._gerar("DMEM 1")
+
 
     def visita_Chamada(self, no: ast.Chamada):
         s_simbolo = no.id.simbolo
 
-        if s_simbolo.tem_retorno != Tipo.VOID: 
+        if s_simbolo.tipo_retorno != Tipo.VOID: 
             self._gerar(f"AMEM 1")
 
-        for args in reversed(no.argumentos):
-            self.visita(args)
+        if no.argumentos:
+            for args in reversed(no.argumentos):
+                self.visita(args)
 
-        self.gerar(f"CHPR {s_simbolo.rotulo}, {self.nivel_atual}")
+        self._gerar(f"CHPR {s_simbolo.rotulo},{self.nivel_atual}")
 
 
     def visita_Ret(self, no: ast.Ret):
@@ -247,7 +250,7 @@ class GeradorCodigo(Visitador):
            self.visita(no.retorno)
            deslocamento = - (5 + self.funcao_atual.qntd_params)
 
-           self._gerar(f"ARMZ {self.nivel_atual}, {deslocamento}")
+           self._gerar(f"ARMZ {self.nivel_atual},{deslocamento}")
 
        self._gerar(f"DSVS {self.funcao_atual.rotulo_saida}")
         

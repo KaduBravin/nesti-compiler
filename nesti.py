@@ -2,7 +2,7 @@ import sys
 from lexer import NestiLexer
 from parser import NestiParser
 from semantico import VisitadorSemantico
-
+from gerador_codigo import GeradorCodigo
 
 def main() -> int:
     fonte = sys.stdin.read()
@@ -25,7 +25,12 @@ def main() -> int:
 
     print("Análise semântica concluída com sucesso.")
     print("Programa NESTI válido.")
+    gerador = GeradorCodigo()
+    gerador.visita(raiz_ast)
+    with open('saida.mepa', 'w') as arquivo_saida:
+        arquivo_saida.write('\n'.join(gerador.instrucoes))
     return 0
+
 
 
 if __name__ == "__main__":
