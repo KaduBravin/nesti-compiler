@@ -2,8 +2,6 @@ from __future__ import annotations
 import n_ast as ast
 from defs import Visitador, Simbolo, Categoria, Tipo
 
-#TODO: precisa ver sobre o deslocamento para fazer a geração de código
-
 
 class TabSimbolos:
     def __init__(self):
@@ -27,14 +25,6 @@ class TabSimbolos:
                 return escopo[nome]
 
 
-    # retira o símbolo da tabela
-    def remover(self, nome: str):
-        for escopo in reversed(self.escopos):
-            if nome in escopo:
-                del escopo[nome]
-                return
-
-
     # abre o escopo aumentando um nível
     def abre_escopo(self):
         self.escopos.append({})
@@ -47,13 +37,13 @@ class TabSimbolos:
         self.nivel -= 1
 
 
-    # função auxiliar para imprimir a tabela de símbolos
-    def __str__(self):
-        linhas = ["["]
-        for nivel, escopo in enumerate(self.escopos):
-            linhas.append(f"    {escopo!r},  # Nível {nivel}")
-        linhas.append("]")
-        return "\n".join(linhas)
+    # # função auxiliar para imprimir a tabela de símbolos
+    # def __str__(self):
+    #     linhas = ["["]
+    #     for nivel, escopo in enumerate(self.escopos):
+    #         linhas.append(f"    {escopo!r},  # Nível {nivel}")
+    #     linhas.append("]")
+    #     return "\n".join(linhas)
 
 
 class VisitadorSemantico(Visitador):
@@ -111,6 +101,9 @@ class VisitadorSemantico(Visitador):
 
 
     def visita_Decl_variavel(self, no: ast.Decl_variavel):
+        if no.expr is not None:
+            self.visita(no.expr)
+
         escopo_atual = self.tab_simbolos.nivel
         deslocamento = self.tab_simbolos.deslocamento 
         s_variavel = Simbolo(categoria=Categoria.VAR, tipo=no.tipo, escopo=escopo_atual, deslocamento=deslocamento)
@@ -126,8 +119,7 @@ class VisitadorSemantico(Visitador):
         
         self._vincula_simbolo(no.id, s_variavel)
 
-        if no.expr is not None: 
-            self.visita(no.expr)
+        if no.expr is not None:
             self._confere_tipo(no.expr, no.tipo, "Tipos incompatíveis na inicialização.")
 
 
@@ -180,8 +172,8 @@ class VisitadorSemantico(Visitador):
 
     def visita_Parametro(self, no: ast.Parametro):
         escopo_atual = self.tab_simbolos.nivel
-        deslocameno = self.tab_simbolos.deslocamento
-        s_parametro = Simbolo(categoria=Categoria.PARAM, tipo=no.tipo, escopo=escopo_atual, deslocamento=deslocameno)
+        deslocamento = self.tab_simbolos.deslocamento
+        s_parametro = Simbolo(categoria=Categoria.PARAM, tipo=no.tipo, escopo=escopo_atual, deslocamento=deslocamento)
 
         instalou = self.tab_simbolos.instalar(no.id.nome, s_parametro)
         if not instalou:
@@ -276,12 +268,12 @@ class VisitadorSemantico(Visitador):
 
         # erro se não tiver sido declarado
         if simbolo is None: 
-            self.erro(no.linha, f"Variável '{no.nome}' não declarada.")
+            self.erro(no.linha, f"Variável {no.nome} não declarada.")
             return False
 
         # se o id não é variável e nem parâmetro
         if simbolo.categoria not in (Categoria.VAR, Categoria.PARAM): 
-            self.erro(no.linha, f"{no.nome}' não é uma variável ou um parâmetro.")
+            self.erro(no.linha, f"{no.nome} não é uma variável ou um parâmetro.")
             return False
         
         self._vincula_simbolo(no, simbolo)
@@ -341,7 +333,6 @@ class VisitadorSemantico(Visitador):
 
         qntd_argumentos = len(argumentos)
 
-        #TODO: ver se retorna direto ou se analisa se tem erro em cada argumento
         if qntd_argumentos != simbolo.qntd_params:
             self.erro(no.linha, f"Função {no.id.nome} esperava {simbolo.qntd_params} parâmetros e recebeu {qntd_argumentos}.")
             return False
@@ -397,8 +388,3 @@ class VisitadorSemantico(Visitador):
 
         self.visita(no.retorno)
         self._confere_tipo(no.retorno, tipo_esperado, f"O retorno deve ser do tipo {tipo_esperado}.")
-        
-
-
-
-        

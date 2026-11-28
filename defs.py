@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from dataclasses import dataclass
 
 if TYPE_CHECKING:
-    import ast as ast
+    import n_ast as ast
 
 
 @dataclass

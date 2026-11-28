@@ -1,10 +1,8 @@
-import ply.lex as lex
 import ply.yacc as yacc
 from lexer import NestiLexer
 from ast_utils import print_ast
 import n_ast as ast
 import sys 
-from semantico import VisitadorSemantico
 
 
 class NestiParser:
@@ -474,7 +472,6 @@ class NestiParser:
 
 
     # Função para iniciar a análise sintática
-    #TODO ver habilitacao das regras do lineno
     def parse(self, data, lexer):
         self.tem_erro = False
         lexer.input(data)

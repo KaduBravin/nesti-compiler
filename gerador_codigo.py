@@ -1,6 +1,6 @@
 from __future__ import annotations
 import n_ast as ast
-from defs import Visitador, Simbolo, Categoria, Tipo
+from defs import Visitador, Tipo
 
 
 class GeradorCodigo(Visitador):
@@ -19,7 +19,6 @@ class GeradorCodigo(Visitador):
         '<=': 'CMEG'
         }
 
-    # Separar SUBT de INVR
     MEPA_UNARIA = {
         '!' : 'NEGA',
         '-' : 'INVR'
@@ -246,15 +245,9 @@ class GeradorCodigo(Visitador):
 
 
     def visita_Ret(self, no: ast.Ret):
-       if no.retorno is not None:
-           self.visita(no.retorno)
-           deslocamento = - (5 + self.funcao_atual.qntd_params)
+        if no.retorno is not None:
+            self.visita(no.retorno)
+            deslocamento = -(5 + self.funcao_atual.qntd_params)
+            self._gerar(f"ARMZ {self.nivel_atual},{deslocamento}")
 
-           self._gerar(f"ARMZ {self.nivel_atual},{deslocamento}")
-
-       self._gerar(f"DSVS {self.funcao_atual.rotulo_saida}")
-        
-
-
-
-        
+        self._gerar(f"DSVS {self.funcao_atual.rotulo_saida}")
