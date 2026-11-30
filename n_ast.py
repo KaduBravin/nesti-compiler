@@ -37,7 +37,7 @@ class Decl_funcao(No):
     variaveis: list[Decl_variavel]
     funcoes: list[Decl_funcao]
     comandos: list[Cmd] 
-    parametros: list[Parametro] | None = None
+    parametros: list[Parametro] = field(default_factory=list)
 
 @dataclass
 class Parametro(No):
@@ -73,7 +73,7 @@ class Bool(Expr):
 @dataclass
 class Chamada(Expr):
     id: Id
-    argumentos: list[Expr] | None = None
+    argumentos: list[Expr] = field(default_factory=list)
 
 @dataclass
 class Atrib(Cmd):

@@ -60,6 +60,7 @@ class NestiParser:
             variaveis=p[8], 
             funcoes=p[9], 
             comandos=p[10], 
+            parametros=[],
             linha=p.lineno(1)
             )
 
@@ -265,6 +266,7 @@ class NestiParser:
         else:
             p[0] = ast.Chamada(
                 id=ast.Id(p[1], linha=p.lineno(1)),
+                argumentos=[],
                 linha=p.lineno(1)
             )
 

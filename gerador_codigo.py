@@ -237,9 +237,8 @@ class GeradorCodigo(Visitador):
         if s_simbolo.tipo_retorno != Tipo.VOID: 
             self._gerar(f"AMEM 1")
 
-        if no.argumentos:
-            for args in reversed(no.argumentos):
-                self.visita(args)
+        for args in reversed(no.argumentos):
+            self.visita(args)
 
         self._gerar(f"CHPR {s_simbolo.rotulo},{self.nivel_atual}")
 

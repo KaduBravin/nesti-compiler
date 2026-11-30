@@ -37,15 +37,6 @@ class TabSimbolos:
         self.nivel -= 1
 
 
-    # # função auxiliar para imprimir a tabela de símbolos
-    # def __str__(self):
-    #     linhas = ["["]
-    #     for nivel, escopo in enumerate(self.escopos):
-    #         linhas.append(f"    {escopo!r},  # Nível {nivel}")
-    #     linhas.append("]")
-    #     return "\n".join(linhas)
-
-
 class VisitadorSemantico(Visitador):
     def __init__(self):
         self.tab_simbolos = TabSimbolos()
@@ -111,7 +102,7 @@ class VisitadorSemantico(Visitador):
 
         instalou = self.tab_simbolos.instalar(no.id.nome, s_variavel)
         if not instalou:
-            self.erro(no.linha, f"{no.id.nome} já declarada no escopo atual.")
+            self.erro(no.linha, f"'{no.id.nome}' já declarada no escopo atual.")
             return 
         
         #Atualiza o deslocamento das variaveis
@@ -143,11 +134,10 @@ class VisitadorSemantico(Visitador):
         self.tab_simbolos.abre_escopo()
 
 
-        if qntd_params > 0:
-            self.tab_simbolos.deslocamento = -5 
-            for param in no.parametros:
-                if self.visita(param):
-                    self.tab_simbolos.deslocamento -= 1
+        self.tab_simbolos.deslocamento = -5
+        for param in no.parametros:
+            if self.visita(param):
+                self.tab_simbolos.deslocamento -= 1
 
 
         self.tab_simbolos.deslocamento = 0
@@ -155,7 +145,7 @@ class VisitadorSemantico(Visitador):
         self._visita_bloco(no)
 
         if s_funcao.tipo_retorno != Tipo.VOID and not s_funcao.tem_retorno:
-            self.erro(no.linha, f"Função {no.id.nome} deve retornar um valor do tipo {s_funcao.tipo_retorno}")
+            self.erro(no.linha, f"Função '{no.id.nome}' deve retornar um valor do tipo {s_funcao.tipo_retorno}")
 
         self.tab_simbolos.sair_escopo()
         self.funcao_atual = funcao_anterior
@@ -164,9 +154,8 @@ class VisitadorSemantico(Visitador):
     # processa todos os parametros, retornando a quantidade de param e o seus respectivos tipos
     def _processa_parametros(self, no: ast.Decl_funcao):
         tipos_params = []
-        if no.parametros:
-            for param in no.parametros:
-                tipos_params.append(param.tipo)
+        for param in no.parametros:
+            tipos_params.append(param.tipo)
         return tipos_params, len(tipos_params)
 
 
@@ -268,12 +257,12 @@ class VisitadorSemantico(Visitador):
 
         # erro se não tiver sido declarado
         if simbolo is None: 
-            self.erro(no.linha, f"Variável {no.nome} não declarada.")
+            self.erro(no.linha, f"Variável '{no.nome}' não declarada.")
             return False
 
         # se o id não é variável e nem parâmetro
         if simbolo.categoria not in (Categoria.VAR, Categoria.PARAM): 
-            self.erro(no.linha, f"{no.nome} não é uma variável ou um parâmetro.")
+            self.erro(no.linha, f"'{no.nome}' não é uma variável ou um parâmetro.")
             return False
         
         self._vincula_simbolo(no, simbolo)
@@ -322,19 +311,16 @@ class VisitadorSemantico(Visitador):
             return False
 
         if simbolo.categoria != Categoria.FUNC:
-            self.erro(no.linha, f"A chamada para {no.id.nome} não corresponde a uma função.")
+            self.erro(no.linha, f"A chamada para '{no.id.nome}' não corresponde a uma função.")
             return False
 
         self._vincula_simbolo(no.id, simbolo)
 
-        argumentos = []
-        if no.argumentos is not None: 
-            argumentos = no.argumentos
-
+        argumentos = no.argumentos
         qntd_argumentos = len(argumentos)
 
         if qntd_argumentos != simbolo.qntd_params:
-            self.erro(no.linha, f"Função {no.id.nome} esperava {simbolo.qntd_params} parâmetros e recebeu {qntd_argumentos}.")
+            self.erro(no.linha, f"Função '{no.id.nome}' esperava {simbolo.qntd_params} parâmetros e recebeu {qntd_argumentos}.")
             return False
 
         if not self._verifica_argumentos(argumentos,simbolo.params):
@@ -353,7 +339,7 @@ class VisitadorSemantico(Visitador):
             return 
         
         if no.tipo == Tipo.VOID:
-            self.erro(no.linha, f"Função {no.id.nome} do tipo VOID não pode ser utilizada em expressão.")
+            self.erro(no.linha, f"Função '{no.id.nome}' do tipo VOID não pode ser utilizada em expressão.")
             return
 
 
