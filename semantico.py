@@ -302,6 +302,9 @@ class VisitadorSemantico(Visitador):
 
 
     def _verifica_chamada(self, no: ast.Chamada):
+        for arg in no.argumentos:
+            self.visita(arg)
+
         # busca a variável na TS pra ver se ela existe
         simbolo = self.tab_simbolos.buscar(no.id.nome)
 
@@ -340,6 +343,7 @@ class VisitadorSemantico(Visitador):
         
         if no.tipo == Tipo.VOID:
             self.erro(no.linha, f"Função '{no.id.nome}' do tipo VOID não pode ser utilizada em expressão.")
+            no.tipo = None
             return
 
 
@@ -349,7 +353,6 @@ class VisitadorSemantico(Visitador):
             arg = argumentos[i]
             tipo_param = tipo_params[i]
 
-            self.visita(arg)
             if not self._confere_tipo(arg, tipo_param, f"Argumento {i + 1} deve ser do tipo {tipo_param}."):
                 resposta = False
         return resposta
