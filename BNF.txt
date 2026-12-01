@@ -5,9 +5,9 @@
         <comandos>
     ‘}’
 
-<declaracoes-funcoes> ::= <declaracoes-funcoes> <declaracao-funcao> | " " 
+<declaracoes-funcoes> ::= <declaracoes-funcoes> <declaracao-funcao> | ε
 
-<declaracao-funcao> ::= ‘fun’ <identificador> ‘(’  <lista-parametros>  ‘)’ ‘->’ <tipo-retorno>‘{’
+<declaracao-funcao> ::= ‘fun’ <identificador> ‘(’  <lista-parametros>  ‘)’ ‘->’ <tipo-retorno> ‘{’
     <declaracoes-variaveis>
     <declaracoes-funcoes>
     <comandos>
@@ -22,7 +22,7 @@
 
 <parametro> ::= <tipo> <identificador>
 
-<declaracoes-variaveis> ::= <declaracoes-variaveis> <declaracao-variavel> | " "
+<declaracoes-variaveis> ::= <declaracoes-variaveis> <declaracao-variavel> | ε
 
 <declaracao-variavel> ::= <tipo> <identificador> ‘=’ <expressao>  ‘;’ |  <tipo> <identificador> ';'
 
@@ -30,7 +30,7 @@
 
 <tipo-retorno> ::= ‘int’ | ‘bool’ | ‘void’
 
-<comandos> ::= <comandos> <comando> | " "
+<comandos> ::= <comandos> <comando> | ε
 
 <comando> ::= <atribuicao>
     | <condicional>
